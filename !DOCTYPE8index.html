@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEW HORIZON 5 & Let's Try - Typhoon Game</title>
+    <!-- ブロック体（手書きに近い英字フォント）を読み込み -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Comic+Neue:wght@700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --accent-color: #e67e22;
+            --bg-color: #f0f4f8;
+            --card-bg: #3498db;
+            --card-hover: #2980b9;
+            --header-bg: #34495e;
+            --header-text: #ffffff;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif, 'Hiragino Kaku Gothic Pro', 'Meiryo';
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: #333;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        h1 {
+            color: var(--primary-color);
+            margin-bottom: 5px;
+            font-size: 1.8rem;
+            text-align: center;
+        }
+
+        .subtitle {
+            color: #7f8c8d;
+            margin-bottom: 15px;
+            font-size: 0.95rem;
+            text-align: center;
+        }
+
+        /* 制御パネル・チーム設定 */
+        .controls-panel {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            margin-bottom: 15px;
+            width: 100%;
+            max-width: 980px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .controls-row {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .team-count-setting {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: bold;
+        }
+
+        .team-count-setting select {
+            padding: 5px 12px;
+            font-size: 1rem;
+            border-radius: 6px;
+            border: 2px solid #3498db;
+            background: white;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .team-selector {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: bold;
+            flex-wrap: wrap;
+        }
+
+        .team-btn {
+            padding: 6px 12px;
+            border: 2px solid #ccc;
+            background: #f8f9fa;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+        }
+
+        .team-btn.active {
+            border-color: var(--accent-color);
+            background: var(--accent-color);
+            color: white;
+            transform: scale(1.05);
+        }
+
+        .scoreboard {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .score-card {
+            background: #f8f9fa;
+            padding: 6px 12px;
+            border-radius: 8px;
+            border-left: 4px solid #bdc3c7;
+            font-weight: bold;
+            font-size: 0.95rem;
+            min-width: 75px;
+            text-align: center;
+        }
+
+        .score-card.active {
+            border-left-color: var(--accent-color);
+            background: #fff8f0;
+        }
+
+        .game-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn {
+            padding: 8px 14px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.9rem;
+            transition: background 0.2s;
+        }
+
+        .btn-reset { background: #95a5a6; color: white; }
+        .btn-reset:hover { background: #7f8c8d; }
+
+        /* ゲームボードのレイアウト (7x7 グリッド) */
+        .game-container {
+            width: 100%;
+            max-width: 980px;
+            overflow-x: auto;
+        }
+
+        .board {
+            display: grid;
+            grid-template-columns: 60px repeat(6, 1fr);
+            gap: 8px;
+            background: white;
+            padding: 15px;
+            border-radius: 12px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+            min-width: 750px;
+        }
+
+        /* ヘッダーマス */
+        .corner-header {
+            background: var(--header-bg);
+            color: var(--header-text);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            border-radius: 8px;
+            font-size: 1.1rem;
+        }
+
+        .col-header {
+            background: var(--header-bg);
+            color: var(--header-text);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.4rem;
+            height: 55px;
+        }
+
+        .row-header {
+            background: var(--header-bg);
+            color: var(--header-text);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.4rem;
+            height: 85px;
+        }
+
+        /* パネル（マス） */
+        .cell {
+            height: 85px;
+            background: var(--card-bg);
+            color: white;
+            font-size: 1.3rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            user-select: none;
+        }
+
+        .cell:hover {
+            background: var(--card-hover);
+            transform: translateY(-2px);
+        }
+
+        .cell.opened {
+            background: #ecf0f1;
+            color: #2c3e50;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        /* 画面全体を使ったフルスクリーンモーダル */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100vw; 
+            height: 100vh;
+            background: rgba(15, 23, 42, 0.95);
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            width: 92vw;
+            height: 88vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            text-align: center;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            animation: popIn 0.25s ease-out;
+        }
+
+        @keyframes popIn {
+            from { transform: scale(0.9); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .modal-header-info {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+        }
+
+        .modal-cell-id {
+            font-size: 2rem;
+            color: #64748b;
+            font-weight: bold;
+        }
+
+        .modal-unit-tag {
+            background: #e0f2fe;
+            color: #0369a1;
+            padding: 6px 20px;
+            border-radius: 20px;
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+
+        /* 画面いっぱいに広がる超巨大テキスト */
+        .modal-question {
+            font-size: 3.8rem;
+            font-weight: 800;
+            color: #0f172a;
+            line-height: 1.3;
+            word-break: break-word;
+            max-width: 90%;
+            margin: auto 0;
+        }
+
+        /* ブロック体（手書き風アルファベット）用クラス */
+        .print-font {
+            font-family: 'Comic Neue', 'Segoe UI', sans-serif;
+            letter-spacing: 2px;
+        }
+
+        .modal-result {
+            font-size: 4rem;
+            font-weight: 900;
+            margin: auto 0;
+            animation: popIn 0.3s ease-out;
+        }
+
+        /* 台風全画面エフェクト */
+        .typhoon-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            margin: auto 0;
+        }
+
+        .typhoon-icon {
+            font-size: 8rem;
+            animation: spin 1.5s linear infinite;
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .typhoon-text {
+            color: #ef4444;
+            font-size: 4rem;
+            font-weight: 900;
+            margin-top: 10px;
+        }
+
+        .typhoon-subtext {
+            color: #64748b;
+            font-size: 2rem;
+            font-weight: bold;
+            margin-top: 15px;
+        }
+
+        .modal-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            width: 100%;
+        }
+
+        .btn-correct { 
+            background: #22c55e; 
+            color: white; 
+            padding: 18px 60px; 
+            font-size: 2rem; 
+            border-radius: 12px;
+        }
+        .btn-correct:hover { background: #16a34a; }
+        
+        .btn-wrong { 
+            background: #ef4444; 
+            color: white; 
+            padding: 18px 60px; 
+            font-size: 2rem; 
+            border-radius: 12px;
+        }
+        .btn-wrong:hover { background: #dc2626; }
+        
+        .btn-next {
+            background: #3b82f6;
+            color: white;
+            padding: 18px 80px;
+            font-size: 2.2rem;
+            border-radius: 12px;
+        }
+        .btn-next:hover { background: #2563eb; }
+
+        .btn-typhoon { 
+            background: #ef4444; 
+            color: white; 
+            padding: 20px 80px; 
+            font-size: 2.2rem; 
+            border-radius: 12px;
+        }
+        .btn-typhoon:hover { background: #dc2626; }
+    </style>
+</head>
+<body>
+
+    <h1>🌀 Typhoon Game 🌀</h1>
+    <div class="subtitle">NEW HORIZON 5 (Unit 1~3) & Let's Try 復習クイズ</div>
+
+    <div class="controls-panel">
+        <div class="controls-row">
+            <div class="team-count-setting">
+                <label for="team-count-select">チーム数:</label>
+                <select id="team-count-select" onchange="changeTeamCount()">
+                    <option value="3" selected>3 チーム</option>
+                    <option value="4">4 チーム</option>
+                    <option value="5">5 チーム</option>
+                    <option value="6">6 チーム</option>
+                    <option value="7">7 チーム</option>
+                    <option value="8">8 チーム</option>
+                    <option value="9">9 チーム</option>
+                </select>
+            </div>
+
+            <div class="game-actions">
+                <button class="btn btn-reset" onclick="resetGame()">ゲーム初期化</button>
+            </div>
+        </div>
+
+        <div class="controls-row">
+            <div class="team-selector" id="team-selector-container">
+                <!-- JSで動的にボタン生成 -->
+            </div>
+        </div>
+
+        <div class="controls-row">
+            <div class="scoreboard" id="scoreboard-container">
+                <!-- JSで動的にスコア表示生成 -->
+            </div>
+        </div>
+    </div>
+
+    <div class="game-container">
+        <div class="board" id="board">
+            <!-- JavaScriptで動的生成 -->
+        </div>
+    </div>
+
+    <!-- 全画面拡大モーダル -->
+    <div class="modal" id="result-modal">
+        <div class="modal-content">
+            <div class="modal-header-info">
+                <span class="modal-cell-id" id="modal-cell-id">A-1</span>
+                <span class="modal-unit-tag" id="modal-unit-tag">Unit 1</span>
+            </div>
+            
+            <!-- 問題表示エリア -->
+            <div class="modal-question print-font" id="modal-question">Question text here...</div>
+
+            <!-- 台風専用表示エリア -->
+            <div class="typhoon-container" id="typhoon-container" style="display: none;">
+                <div class="typhoon-icon">🌀</div>
+                <div class="typhoon-text">TYPHOON!</div>
+                <div class="typhoon-subtext">ポイントが 0 点になります</div>
+            </div>
+
+            <!-- 点数結果表示エリア（解答後に表示） -->
+            <div class="modal-result" id="modal-result" style="display: none;">+10 Points!</div>
+            
+            <div class="modal-buttons" id="modal-buttons">
+                <!-- JSで動的にボタン生成 -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const cols = ['A', 'B', 'C', 'D', 'E', 'F'];
+        const rows = [1, 2, 3, 4, 5, 6];
+
+        // 36問の英語質問データベース
+        const questionPool = [
+            // --- 【指定1】What ~ do you like? (10種類) ---
+            { q: "What color do you like?", tag: "What do you like?" },
+            { q: "What sport do you like?", tag: "What do you like?" },
+            { q: "What fruit do you like?", tag: "What do you like?" },
+            { q: "What anime do you like?", tag: "What do you like?" },
+            { q: "What subject do you like?", tag: "What do you like?" },
+            { q: "What animal do you like?", tag: "What do you like?" },
+            { q: "What food do you like?", tag: "What do you like?" },
+            { q: "What season do you like?", tag: "What do you like?" },
+            { q: "What drink do you like?", tag: "What do you like?" },
+            { q: "What character do you like?", tag: "What do you like?" },
+
+            // --- 【指定2】Can you play ~ well? (7種類) ---
+            { q: "Can you play soccer well?", tag: "Can you...?" },
+            { q: "Can you play baseball well?", tag: "Can you...?" },
+            { q: "Can you play tennis well?", tag: "Can you...?" },
+            { q: "Can you play volleyball well?", tag: "Can you...?" },
+            { q: "Can you play badminton well?", tag: "Can you...?" },
+            { q: "Can you play the piano well?", tag: "Can you...?" },
+            { q: "Can you play the recorder well?", tag: "Can you...?" },
+
+            // --- 【指定3】Can you run/swim fast? (2種類) ---
+            { q: "Can you run fast?", tag: "Can you...?" },
+            { q: "Can you swim fast?", tag: "Can you...?" },
+
+            // --- 【指定4】How do you spell your name? ---
+            { q: "How do you spell your name?", tag: "Self-Introduction" },
+
+            // --- 【新指定】3文字アルファベット読ませ問題 (4種類) ---
+            { q: "Read: cat", tag: "Reading" },
+            { q: "Read: dog", tag: "Reading" },
+            { q: "Read: car", tag: "Reading" },
+            { q: "Read: bat", tag: "Reading" },
+
+            // --- 【指定5】天気・曜日・日付 (各1つ) ---
+            { q: "How's the weather today?", tag: "Weather" },
+            { q: "What day is it today?", tag: "Days of the week" },
+            { q: "What's the date today?", tag: "Date" },
+
+            // --- 小学校5年生レベルの標準的な追加問題 (9種類) ---
+            { q: "What time do you get up?", tag: "Daily Routine" },
+            { q: "What time do you go to bed?", tag: "Daily Routine" },
+            { q: "When is your birthday?", tag: "Birthday" },
+            { q: "Do you have a pet?", tag: "About You" },
+            { q: "Do you like spicy food?", tag: "About You" },
+            { q: "What do you want for your birthday?", tag: "Desires" },
+            { q: "Can you cook?", tag: "Abilities" },
+            { q: "Can you speak English well?", tag: "Abilities" },
+            { q: "How are you today?", tag: "Greeting" }
+        ];
+
+        let teamNames = ['Team 1', 'Team 2', 'Team 3'];
+        let scores = {};
+        let currentTeamIndex = 0;
+        let gridData = {};
+        let activeCellInfo = null;
+        let openedCount = 0; // めくられたマス数のカウント
+
+        const boardEl = document.getElementById('board');
+
+        function changeTeamCount() {
+            const count = parseInt(document.getElementById('team-count-select').value, 10);
+            teamNames = [];
+            for (let i = 1; i <= count; i++) {
+                teamNames.push(`Team ${i}`);
+            }
+            resetGame();
+        }
+
+        function initGame() {
+            scores = {};
+            teamNames.forEach(t => scores[t] = 0);
+            currentTeamIndex = 0;
+            openedCount = 0;
+
+            buildTeamUI();
+            generateGridData();
+            renderBoard();
+            updateUI();
+        }
+
+        function buildTeamUI() {
+            const selectorContainer = document.getElementById('team-selector-container');
+            const scoreContainer = document.getElementById('scoreboard-container');
+
+            selectorContainer.innerHTML = '<span>ターン:</span>';
+            scoreContainer.innerHTML = '';
+
+            teamNames.forEach((t, idx) => {
+                // ターン切り替えボタン
+                const btn = document.createElement('button');
+                btn.className = `team-btn ${idx === currentTeamIndex ? 'active' : ''}`;
+                btn.id = `btn-team-${idx}`;
+                btn.innerText = t;
+                btn.onclick = () => setTeam(idx);
+                selectorContainer.appendChild(btn);
+
+                // スコアカード
+                const card = document.createElement('div');
+                card.className = `score-card ${idx === currentTeamIndex ? 'active' : ''}`;
+                card.id = `score-card-${idx}`;
+                card.innerHTML = `${t}: <span id="score-${idx}">0</span> pt`;
+                scoreContainer.appendChild(card);
+            });
+        }
+
+        // 36枚のパネルにクイズとポイント/台風をランダム割り当て
+        function generateGridData() {
+            gridData = {};
+
+            let eventPool = [];
+            for (let i = 0; i < 5; i++) {
+                eventPool.push({ type: 'typhoon', val: 0 });
+            }
+            const points = [
+                10, 10, 10, 10, 10, 10,
+                20, 20, 20, 20, 20, 20,
+                30, 30, 30, 30, 30, 30,
+                50, 50, 50, 50,
+                100, 100,
+                10, 20, 30, 10, 20, 30, 50
+            ];
+            points.forEach(pts => {
+                eventPool.push({ type: 'points', val: pts });
+            });
+
+            // イベントをシャッフル
+            for (let i = eventPool.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [eventPool[i], eventPool[j]] = [eventPool[j], eventPool[i]];
+            }
+
+            // 質問もシャッフル
+            let shuffledQuestions = [...questionPool];
+            for (let i = shuffledQuestions.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffledQuestions[i], shuffledQuestions[j]] = [shuffledQuestions[j], shuffledQuestions[i]];
+            }
+
+            let index = 0;
+            rows.forEach(r => {
+                cols.forEach(c => {
+                    const key = `${c}-${r}`;
+                    gridData[key] = {
+                        event: eventPool[index],
+                        question: shuffledQuestions[index]
+                    };
+                    index++;
+                });
+            });
+        }
+
+        function renderBoard() {
+            boardEl.innerHTML = '';
+
+            const corner = document.createElement('div');
+            corner.className = 'corner-header';
+            corner.innerText = '★';
+            boardEl.appendChild(corner);
+
+            cols.forEach(c => {
+                const header = document.createElement('div');
+                header.className = 'col-header';
+                header.innerText = c;
+                boardEl.appendChild(header);
+            });
+
+            rows.forEach(r => {
+                const rowHeader = document.createElement('div');
+                rowHeader.className = 'row-header';
+                rowHeader.innerText = r;
+                boardEl.appendChild(rowHeader);
+
+                cols.forEach(c => {
+                    const cellKey = `${c}-${r}`;
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    cell.id = `cell-${cellKey}`;
+                    cell.innerText = `${c}-${r}`;
+                    cell.onclick = () => openCell(cellKey, cell);
+                    boardEl.appendChild(cell);
+                });
+            });
+        }
+
+        function openCell(cellKey, cellEl) {
+            if (cellEl.classList.contains('opened')) return;
+
+            let data = gridData[cellKey];
+
+            // 【ガード機能】1巡目（開いたマス数がチーム数未満）の場合、台風を20ptの加点マスへ回避
+            if (openedCount < teamNames.length && data.event.type === 'typhoon') {
+                data.event = { type: 'points', val: 20 };
+            }
+
+            activeCellInfo = {
+                key: cellKey,
+                cellEl: cellEl,
+                data: data
+            };
+
+            document.getElementById('modal-cell-id').innerText = `Panel ${cellKey}`;
+            
+            const questionEl = document.getElementById('modal-question');
+            const typhoonEl = document.getElementById('typhoon-container');
+            const resultEl = document.getElementById('modal-result');
+            const buttonsEl = document.getElementById('modal-buttons');
+            const tagEl = document.getElementById('modal-unit-tag');
+
+            // 状態初期化
+            resultEl.style.display = 'none';
+
+            if (data.event.type === 'typhoon') {
+                questionEl.style.display = 'none';
+                typhoonEl.style.display = 'flex';
+                tagEl.innerText = 'EVENT';
+                
+                buttonsEl.innerHTML = `<button class="btn btn-typhoon" onclick="confirmTyphoon()">OK (0pt)</button>`;
+            } else {
+                questionEl.style.display = 'block';
+                typhoonEl.style.display = 'none';
+                tagEl.innerText = data.question.tag;
+                questionEl.innerText = data.question.q;
+                
+                // 点数は隠した状態で「正解」「不正解」ボタンのみ表示
+                buttonsEl.innerHTML = `
+                    <button class="btn btn-correct" onclick="revealScore(true)">正解！</button>
+                    <button class="btn btn-wrong" onclick="revealScore(false)">不正解</button>
+                `;
+            }
+
+            document.getElementById('result-modal').style.display = 'flex';
+        }
+
+        // 解答後に点数を画面に大きく公開
+        function revealScore(isCorrect) {
+            const info = activeCellInfo;
+            if (!info) return;
+
+            const questionEl = document.getElementById('modal-question');
+            const resultEl = document.getElementById('modal-result');
+            const buttonsEl = document.getElementById('modal-buttons');
+
+            questionEl.style.display = 'none'; // 質問を非表示にして点数を強調
+
+            const teamName = teamNames[currentTeamIndex];
+
+            if (isCorrect) {
+                scores[teamName] += info.data.event.val;
+                info.cellEl.innerText = `+${info.data.event.val}`;
+                resultEl.innerHTML = `<span style="color: #22c55e;">+${info.data.event.val} Points!</span>`;
+            } else {
+                info.cellEl.innerText = `0`;
+                resultEl.innerHTML = `<span style="color: #ef4444;">0 Points</span>`;
+            }
+
+            resultEl.style.display = 'block';
+
+            // 次へ進むOKボタンに切り替え
+            buttonsEl.innerHTML = `
+                <button class="btn btn-next" onclick="closeModal()">次へ</button>
+            `;
+        }
+
+        function confirmTyphoon() {
+            const info = activeCellInfo;
+            if (!info) return;
+
+            const teamName = teamNames[currentTeamIndex];
+            scores[teamName] = 0;
+            info.cellEl.classList.add('opened');
+            info.cellEl.innerHTML = '🌀';
+
+            closeModal();
+        }
+
+        function closeModal() {
+            const info = activeCellInfo;
+            if (info && info.cellEl) {
+                info.cellEl.classList.add('opened');
+            }
+            openedCount++; // めくられたマス数をインクリメント
+            document.getElementById('result-modal').style.display = 'none';
+            activeCellInfo = null;
+            autoNextTeam();
+            updateUI();
+        }
+
+        function setTeam(index) {
+            currentTeamIndex = index;
+            updateUI();
+        }
+
+        function autoNextTeam() {
+            currentTeamIndex = (currentTeamIndex + 1) % teamNames.length;
+        }
+
+        function updateUI() {
+            teamNames.forEach((t, idx) => {
+                const scoreEl = document.getElementById(`score-${idx}`);
+                if (scoreEl) scoreEl.innerText = scores[t];
+
+                const btn = document.getElementById(`btn-team-${idx}`);
+                const card = document.getElementById(`score-card-${idx}`);
+                
+                if (idx === currentTeamIndex) {
+                    if (btn) btn.classList.add('active');
+                    if (card) card.classList.add('active');
+                } else {
+                    if (btn) btn.classList.remove('active');
+                    if (card) card.classList.remove('active');
+                }
+            });
+        }
+
+        function resetGame() {
+            if (confirm('ゲームを初期化しますか？')) {
+                initGame();
+            }
+        }
+
+        initGame();
+    </script>
+</body>
+</html>
